@@ -17,7 +17,7 @@ A quiet, warm-neutral look for Hermes Desktop in the spirit of Claude Code: flat
 
 **Side panel**
 - The file viewer (tab strip and editor together) becomes one floating rounded card with a soft shadow.
-- Code uses a monospace font, quieter line numbers and a subtle current-line highlight.
+- Code uses JetBrains Mono (falling back to SF Mono, Menlo or Consolas), quieter line numbers and a subtle current-line highlight.
 
 **Sidebar and menus**
 - Selected sessions get a soft grey band with gently rounded corners; the "working" arc follows the same shape.

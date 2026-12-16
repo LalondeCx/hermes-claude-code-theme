@@ -77,7 +77,7 @@ aside .cm-editor .cm-gutters {
 }
 aside .cm-editor .cm-content,
 aside .preview-source-code {
-  font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace !important;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, var(--dt-font-mono), monospace !important;
 }
 aside .cm-editor .cm-content { color: var(--ccl-code) !important; caret-color: var(--ccl-code) !important; }
 aside .cm-editor .cm-cursor { border-left-color: var(--ccl-code) !important; }
