@@ -9,23 +9,27 @@ import {
 const STYLE_ID = 'claude-code-theme-css'
 
 const CSS = `
-/* Palette: light and dark palettes */
+/* Palette: Claude's warm ivory (light) and warm charcoal (dark) */
 :root {
-  --ccl-bg: #fbfbf9; --ccl-card: #ffffff; --ccl-subtle: #f7f7f6; --ccl-hover: #f3f3f2;
-  --ccl-bubble: #f1f1f0; --ccl-row-active: #eeedeb; --ccl-row-open: #f4f3f1;
-  --ccl-border: #e2e1de; --ccl-border-strong: #d3d2ce; --ccl-divider: #ecebe8;
-  --ccl-text: #171717; --ccl-code: #1f2328; --ccl-muted: #888783; --ccl-icon: #555653;
-  --ccl-check: var(--ccl-text); --ccl-selection: #d9e7fb;
-  --ccl-send-bg: #1a1a1a; --ccl-send-fg: #ffffff;
-  --ccl-shadow: rgba(0,0,0,0.08); --ccl-shadow-sm: rgba(0,0,0,0.06); --ccl-shadow-xs: rgba(0,0,0,0.04);
+  --ccl-bg: #faf9f5; --ccl-sidebar: #f5f4ed; --ccl-card: #ffffff; --ccl-subtle: #f5f4ed; --ccl-hover: #f0eee6;
+  --ccl-bubble: #f0eee6; --ccl-row-active: #ebe9e0; --ccl-row-open: #f3f1ea;
+  --ccl-border: #e5e3d8; --ccl-border-strong: #d6d3c6; --ccl-divider: #ebe9e0;
+  --ccl-text: #141413; --ccl-code: #1f1e1d; --ccl-muted: #83827d; --ccl-icon: #5e5d59;
+  --ccl-check: var(--ccl-text); --ccl-selection: rgba(201,100,66,0.18);
+  --ccl-accent: #c96442; --ccl-accent-hover: #b5552f; --ccl-accent-hi: #e8a588;
+  --ccl-send-bg: var(--ccl-accent); --ccl-send-fg: #ffffff;
+  --ccl-ok: #2c7a39; --ccl-warn: #b7791f; --ccl-danger: #bf4d43;
+  --ccl-shadow: rgba(40,30,20,0.08); --ccl-shadow-sm: rgba(40,30,20,0.06); --ccl-shadow-xs: rgba(40,30,20,0.04);
 }
 :root.dark {
-  --ccl-bg: #151515; --ccl-card: #1e1e1e; --ccl-subtle: #232323; --ccl-hover: #2a2a2a;
-  --ccl-bubble: #262626; --ccl-row-active: #303030; --ccl-row-open: #242424;
-  --ccl-border: #2f2f2f; --ccl-border-strong: #3d3d3d; --ccl-divider: #2b2b2b;
-  --ccl-text: #e7e7e7; --ccl-code: #e6edf3; --ccl-muted: #9b9b9b; --ccl-icon: #a3a3a3;
-  --ccl-selection: #264f78;
-  --ccl-send-bg: #e7e7e7; --ccl-send-fg: #151515;
+  --ccl-bg: #262624; --ccl-sidebar: #1f1e1d; --ccl-card: #30302e; --ccl-subtle: #2b2b29; --ccl-hover: #3a3936;
+  --ccl-bubble: #1f1e1d; --ccl-row-active: #3a3936; --ccl-row-open: #30302e;
+  --ccl-border: #3e3d39; --ccl-border-strong: #4d4c47; --ccl-divider: #353431;
+  --ccl-text: #f5f4ef; --ccl-code: #e8e6dc; --ccl-muted: #9c9a92; --ccl-icon: #b0aea5;
+  --ccl-selection: rgba(217,119,87,0.30);
+  --ccl-accent: #d97757; --ccl-accent-hover: #e08a6d; --ccl-accent-hi: #f2c4ad;
+  --ccl-send-bg: var(--ccl-accent); --ccl-send-fg: #ffffff;
+  --ccl-ok: #4eba65; --ccl-warn: #e0a33a; --ccl-danger: #e06c5f;
   --ccl-shadow: rgba(0,0,0,0.45); --ccl-shadow-sm: rgba(0,0,0,0.35); --ccl-shadow-xs: rgba(0,0,0,0.25);
 }
 /* One surface colour everywhere */
@@ -188,9 +192,19 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
 }
 [data-slot='composer-surface'] button[type='submit'] {
   background: var(--ccl-send-bg) !important;
-  color: var(--ccl-card) !important;
+  color: var(--ccl-send-fg) !important;
   border-radius: 9999px !important;
 }
+[data-slot='composer-surface'] button[type='submit']:hover:not(:disabled) {
+  background: var(--ccl-accent-hover) !important;
+}
+[data-slot='composer-surface'] button[type='submit']:disabled {
+  opacity: 0.45 !important;
+}
+[data-slot='composer-surface'] :is(textarea, [contenteditable='true']) {
+  caret-color: var(--ccl-accent) !important;
+}
+::selection { background: var(--ccl-selection); }
 /* ── v1.0 "Portal" shell ──
    Portal paints its brand gesture (rings, selected outlines, primary fills, composer underline) from
    its own --portal-raw-* tokens and mixes a navy tint into dark surfaces; the skin accent override
@@ -206,30 +220,60 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
 
   /* Drop the navy/blue tint the dark surfaces mix in; neutral greys instead. */
   --portal-surface-tint: transparent;
-  --portal-raw-navy: #151515;
-  --portal-raw-navy-channels: 21 21 21;
-  --portal-raw-elevated-dark: #1e1e1e;
-  --portal-raw-floating-dark: #232323;
-  --portal-raw-thumb-canvas-dark: #1e1e1e;
-  --portal-raw-thumb-dark-preview: #1a1a1a;
-  --portal-raw-loading-subtitle-dark: #9b9b9b;
-  --portal-raw-loading-subtitle-light: #6b6a66;
+  --portal-raw-navy: #262624;
+  --portal-raw-navy-channels: 38 38 36;
+  --portal-raw-elevated-dark: #30302e;
+  --portal-raw-floating-dark: #353431;
+  --portal-raw-thumb-canvas-dark: #30302e;
+  --portal-raw-thumb-dark-preview: #2b2b29;
+  --portal-raw-loading-subtitle-dark: #9c9a92;
+  --portal-raw-loading-subtitle-light: #83827d;
   --portal-raw-shadow-navy-10: rgb(0 0 0 / 0.1);
 
   /* Sidebar agent cards: neutral greys in place of the lavender veil / cobalt ramp. */
-  --portal-raw-agent-idle-from: rgb(255 255 255 / 0.04);
+  --portal-raw-agent-idle-from: rgb(255 250 240 / 0.04);
   --portal-raw-agent-idle-to: rgb(255 255 255 / 0.02);
   --portal-raw-agent-idle-rim: rgb(255 255 255 / 0.10);
   --portal-raw-agent-idle-highlight: rgb(255 255 255 / 0.06);
   --portal-raw-agent-chat-from: rgb(255 255 255 / 0.08);
   --portal-raw-agent-chat-to: rgb(255 255 255 / 0.04);
   --portal-raw-agent-chat-rim: rgb(255 255 255 / 0.16);
-  --portal-raw-agent-bot-from: #2b2b2b;
-  --portal-raw-agent-bot-to: #202020;
+  --portal-raw-agent-bot-from: #3a3936;
+  --portal-raw-agent-bot-to: #2b2b29;
   --portal-raw-agent-bot-rim: rgb(255 255 255 / 0.22);
 
   /* Open chat pill: neutral slate instead of the blue-tinted one. */
-  --portal-raw-slate-selected: #2a2a2a;
+  --portal-raw-slate-selected: #3a3936;
+}
+
+/* Portal paints the stage, sidebar and window canvas from near-black veils over its artwork
+   (85-98% black mixes), so the warm palette never shows. Flat warm surfaces instead; no artwork. */
+:root[data-shell='portal'] {
+  --artwork-image: linear-gradient(transparent) !important;
+  --artwork-over: linear-gradient(transparent) !important;
+  --artwork-panel-noise: linear-gradient(transparent) !important;
+  --artwork-stage-noise: linear-gradient(transparent) !important;
+  --portal-surface-canvas: var(--ccl-sidebar) !important;
+  --portal-artwork-ground-vanilla: var(--ccl-sidebar) !important;
+  --portal-artwork-ground-wing: var(--ccl-sidebar) !important;
+  --portal-artwork-ground-photo: var(--ccl-sidebar) !important;
+  --portal-artwork-ground-karborn: var(--ccl-sidebar) !important;
+  --portal-artwork-ground-light: var(--ccl-sidebar) !important;
+  --portal-surface-stage-veil: var(--ccl-bg) !important;
+  --portal-surface-stage-veil-conversation: var(--ccl-bg) !important;
+  --portal-surface-stage: var(--ccl-bg) !important;
+  --portal-page-background: var(--ccl-bg) !important;
+  --portal-sidebar-background: var(--ccl-sidebar) !important;
+  --portal-page-sidebar-background: var(--ccl-sidebar) !important;
+  --portal-sidebar-panel-background: var(--ccl-sidebar) !important;
+  --portal-composer-fill: var(--ccl-card) !important;
+}
+
+/* Portal's spectrum (brand → red → yellow) composer edge and voice glow: not Claude.
+   The composer's own border already darkens on focus, so the edge can go. */
+:root[data-shell='portal'] .portal-composer-edge { display: none !important; }
+:root[data-shell='portal'] [data-portal-composer] .portal-voice-glow {
+  background: var(--ccl-accent) !important;
 }
 
 /* Light mode: the agent card wash is mixed from raw blue directly. */
@@ -249,6 +293,81 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
 :root.dark[data-shell='portal'] :is([data-ref='url'], [data-ref='image'], [data-ref='session'], [data-ref='theme']) {
   --ref-color: #d97757;
 }
+
+/* Code in the chat (fenced blocks, inline code, user inline code): same mono as the file viewer */
+:is([data-slot='aui_assistant-message-content'], [data-slot='aui_user-message-root'], [data-slot='aui_reasoning-text']) :is(code, pre, kbd, samp),
+[data-slot='code-card'], [data-slot='code-card'] *,
+[data-slot='aui_user-inline-code'] {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, var(--dt-font-mono), monospace !important;
+}
+[data-slot='aui_assistant-message-content'] :not(pre) > code,
+[data-slot='aui_user-inline-code'] {
+  background: var(--ccl-subtle) !important;
+  border: 1px solid var(--ccl-divider) !important;
+  color: var(--ccl-code) !important;
+}
+
+/* Tool calls, Claude Code style: a dot ahead of each tool row.
+   Done = green, error = red, running = blinking muted. Hermes's own glyph is hidden. */
+[data-tool-row] [data-slot='tool-glyph'] > * { display: none !important; }
+[data-tool-row] [data-slot='tool-glyph']::before,
+[data-tool-row] .items-center:not(:has(> [data-slot='tool-glyph'])) > [data-slot='tool-title']::before {
+  content: '';
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ccl-ok);
+  flex-shrink: 0;
+}
+[data-tool-row] .items-center:not(:has(> [data-slot='tool-glyph'])) > [data-slot='tool-title']::before {
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+[data-tool-row] [data-slot='tool-glyph']:has(.text-destructive)::before { background: var(--ccl-danger); }
+[data-tool-row] [data-slot='tool-glyph']:has(.text-ds-warning)::before { background: var(--ccl-warn); }
+[data-tool-row] [data-slot='tool-glyph']:has([role='status'])::before {
+  background: var(--ccl-muted);
+  animation: ccl-blink 1s steps(1, end) infinite;
+}
+/* Expanded tool output hangs off a ⎿ connector */
+[data-tool-row][data-tool-open] [data-slot='tool-entry-body'] {
+  position: relative;
+  padding-left: 1.4rem !important;
+}
+[data-tool-row][data-tool-open] [data-slot='tool-entry-body']::before {
+  content: '⎿';
+  position: absolute;
+  left: 0.45rem; top: 0.35rem;
+  color: var(--ccl-muted);
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1;
+}
+
+/* Thinking row: "✻ Thinking" in muted italic */
+[data-slot='aui_thinking-disclosure'] > :not([data-slot='aui_thinking-body']) .min-w-0.items-center > span:first-child {
+  font-style: italic;
+}
+[data-slot='aui_thinking-disclosure'] > :not([data-slot='aui_thinking-body']) .min-w-0.items-center > span:first-child::before {
+  content: '✻';
+  font-style: normal;
+  margin-right: 6px;
+  color: var(--ccl-accent);
+}
+
+/* Working indicator shimmer */
+.ccl-shimmer {
+  background: linear-gradient(90deg, var(--ccl-accent) 0%, var(--ccl-accent) 40%, var(--ccl-accent-hi) 50%, var(--ccl-accent) 60%, var(--ccl-accent) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent !important;
+  animation: ccl-shimmer 2s linear infinite;
+}
+@keyframes ccl-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes ccl-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) {
+  .ccl-shimmer { animation: none; color: var(--ccl-accent) !important; background: none; }
+  [data-tool-row] [data-slot='tool-glyph']:has([role='status'])::before { animation: none; }
+}
 `
 
 function apply() {
@@ -264,6 +383,8 @@ function apply() {
 
 
 // ── Context window + plan limits (context ring + popover) ──
+// Claude-style warnings: amber from 70%, red from 90%.
+const levelColor = pct => pct >= 90 ? 'var(--ccl-danger)' : pct >= 70 ? 'var(--ccl-warn)' : 'var(--ccl-text)'
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n || 0)
 
 function Bar({ pct, color }) {
@@ -275,7 +396,7 @@ function Ring({ pct }) {
   const r = 7, c = 2 * Math.PI * r
   return jsxs('svg', { width: 18, height: 18, viewBox: '0 0 18 18', children: [
     jsx('circle', { cx: 9, cy: 9, r, fill: 'none', stroke: 'var(--ccl-border)', strokeWidth: 2.2 }),
-    jsx('circle', { cx: 9, cy: 9, r, fill: 'none', stroke: pct > 85 ? '#d81b60' : 'var(--ccl-text)', strokeWidth: 2.2,
+    jsx('circle', { cx: 9, cy: 9, r, fill: 'none', stroke: levelColor(pct), strokeWidth: 2.2,
       strokeDasharray: c, strokeDashoffset: c * (1 - Math.min(1, pct / 100)), strokeLinecap: 'round', transform: 'rotate(-90 9 9)' })
   ] })
 }
@@ -326,7 +447,7 @@ function UsageMeter() {
           jsx('span', { style: muted, children: 'Context window' }),
           jsx('span', { style: { fontVariantNumeric: 'tabular-nums' },
             children: `${usage.context_estimated ? '~' : ''}${fmtK(used)} / ${fmtK(max)} (${Math.round(pct)}%)` })] }),
-        jsx(Bar, { pct }),
+        jsx(Bar, { pct, color: levelColor(pct) }),
         jsx('div', { style: { height: 1, background: 'var(--ccl-divider)', margin: '2px 0' } }),
         jsx('span', { style: muted, children: 'Your usage limits' }),
         !limits ? jsx('span', { style: muted, children: 'Loading…' }) :
@@ -336,7 +457,7 @@ function UsageMeter() {
                 jsx('span', { style: { flex: 1 }, children: r.label }),
                 r.reset ? jsx('span', { style: muted, children: r.reset }) : null,
                 jsx('span', { style: { fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }, children: Math.round(r.pct) + '%' })] }),
-              jsx(Bar, { pct: r.pct, color: r.pct > 85 ? '#d81b60' : 'var(--ccl-text)' })] }, r.label)),
+              jsx(Bar, { pct: r.pct, color: levelColor(r.pct) })] }, r.label)),
             limits.note ? jsx('span', { style: muted, children: limits.note }) : null] })
       ] }) })
   ] })
@@ -387,12 +508,9 @@ function Working() {
     start.current = Date.now()
     base.current = host.state.focusedUsage.get()?.output ?? null
     setVerb(v => pickVerb(v))
+    // One verb per turn, like Claude Code.
     const anim = setInterval(() => setTick(t => t + 1), 120)
-    const words = setInterval(() => setVerb(v => pickVerb(v)), 4000)
-    return () => {
-      clearInterval(anim)
-      clearInterval(words)
-    }
+    return () => clearInterval(anim)
   }, [on])
 
   if (!on) return null
@@ -403,6 +521,7 @@ function Working() {
   const delta = Math.max(0, out - (base.current ?? out))
   const meta = [fmtTime(secs)]
   if (delta > 0) meta.push(`↓ ${fmtK(delta)} tokens`)
+  meta.push('esc to interrupt')
 
   return jsx(Tip, {
     label: usage ? `Session: ${fmtK(usage.total ?? 0)} tokens total` : 'Working',
@@ -410,10 +529,10 @@ function Working() {
       className: 'flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[0.8125rem] font-mono',
       children: [
         jsx('span', {
-          style: { color: 'var(--ui-accent)', width: '1ch', display: 'inline-block', textAlign: 'center' },
+          style: { color: 'var(--ccl-accent)', width: '1ch', display: 'inline-block', textAlign: 'center' },
           children: GLYPHS[tick % GLYPHS.length]
         }),
-        jsx('span', { style: { color: 'var(--ui-accent)' }, children: `${verb}…` }),
+        jsx('span', { className: 'ccl-shimmer', children: `${verb}…` }),
         jsx('span', { className: 'text-(--ui-text-tertiary)', children: `(${meta.join(' · ')})` })
       ]
     })
@@ -470,7 +589,7 @@ function SettingsPage() {
     jsxs('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--ccl-divider)', paddingTop: 16 }, children: [
       jsxs('div', { children: [
         jsx('div', { style: { fontSize: 14, fontWeight: 500 }, children: 'Working indicator' }),
-        jsx('div', { style: { fontSize: 12, color: 'var(--ccl-muted)' }, children: '✻ Pondering… (12s · ↓ 1.2k tokens) above the composer while a turn runs.' })] }),
+        jsx('div', { style: { fontSize: 12, color: 'var(--ccl-muted)' }, children: '✻ Pondering… (12s · ↓ 1.2k tokens · esc to interrupt) above the composer while a turn runs.' })] }),
       jsx(Switch, { checked: prefs.working !== false, onCheckedChange: v => setPref('working', v) })] })
   ] })
 }
