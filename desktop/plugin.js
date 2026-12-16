@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import {
   COMPOSER_AREAS, host, Popover, PopoverContent, PopoverTrigger,
-  atom, Input, STATUSBAR_AREAS, setAccentOverride, Switch, useTheme, useValue
+  atom, Input, STATUSBAR_AREAS, setAccentOverride, Switch, Tip, useComposerSession, useTheme, useValue
 } from '@hermes/plugin-sdk'
 
 // Claude Code Theme: a Claude Code-inspired look for Hermes Desktop. CSS + SDK slots only.
@@ -191,6 +191,64 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
   color: var(--ccl-card) !important;
   border-radius: 9999px !important;
 }
+/* ── v1.0 "Portal" shell ──
+   Portal paints its brand gesture (rings, selected outlines, primary fills, composer underline) from
+   its own --portal-raw-* tokens and mixes a navy tint into dark surfaces; the skin accent override
+   never reaches those, so they are set here directly. */
+:root[data-shell='portal'],
+:root[data-shell='portal'][data-portal-accent] {
+  /* Brand accent: Claude orange (fill, ink on fill, thin-mark ink on light / dark). */
+  --portal-raw-accent: #c96442;
+  --portal-raw-accent-on: #ffffff;
+  --portal-raw-accent-ink-light: #b5552f;
+  --portal-raw-accent-ink-dark: #d97757;
+  --portal-raw-blue-ink-dark: #d97757;
+
+  /* Drop the navy/blue tint the dark surfaces mix in; neutral greys instead. */
+  --portal-surface-tint: transparent;
+  --portal-raw-navy: #151515;
+  --portal-raw-navy-channels: 21 21 21;
+  --portal-raw-elevated-dark: #1e1e1e;
+  --portal-raw-floating-dark: #232323;
+  --portal-raw-thumb-canvas-dark: #1e1e1e;
+  --portal-raw-thumb-dark-preview: #1a1a1a;
+  --portal-raw-loading-subtitle-dark: #9b9b9b;
+  --portal-raw-loading-subtitle-light: #6b6a66;
+  --portal-raw-shadow-navy-10: rgb(0 0 0 / 0.1);
+
+  /* Sidebar agent cards: neutral greys in place of the lavender veil / cobalt ramp. */
+  --portal-raw-agent-idle-from: rgb(255 255 255 / 0.04);
+  --portal-raw-agent-idle-to: rgb(255 255 255 / 0.02);
+  --portal-raw-agent-idle-rim: rgb(255 255 255 / 0.10);
+  --portal-raw-agent-idle-highlight: rgb(255 255 255 / 0.06);
+  --portal-raw-agent-chat-from: rgb(255 255 255 / 0.08);
+  --portal-raw-agent-chat-to: rgb(255 255 255 / 0.04);
+  --portal-raw-agent-chat-rim: rgb(255 255 255 / 0.16);
+  --portal-raw-agent-bot-from: #2b2b2b;
+  --portal-raw-agent-bot-to: #202020;
+  --portal-raw-agent-bot-rim: rgb(255 255 255 / 0.22);
+
+  /* Open chat pill: neutral slate instead of the blue-tinted one. */
+  --portal-raw-slate-selected: #2a2a2a;
+}
+
+/* Light mode: the agent card wash is mixed from raw blue directly. */
+:root[data-shell='portal']:not(.dark) {
+  --portal-sidebar-agent-fill: linear-gradient(rgb(0 0 0 / 0.03), rgb(0 0 0 / 0.03));
+  --portal-sidebar-agent-fill-open: linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.05));
+  --portal-sidebar-agent-fill-bot: var(--portal-sidebar-agent-fill-open);
+  --portal-sidebar-agent-rule: rgb(0 0 0 / 0.08);
+  --portal-sidebar-agent-rule-open: rgb(0 0 0 / 0.16);
+  --portal-sidebar-agent-rule-bot: var(--portal-sidebar-agent-rule-open);
+}
+
+/* Link / image / session chips use the skin's secondary accent (Portal: lavender). */
+:root[data-shell='portal'] :is([data-ref='url'], [data-ref='image'], [data-ref='session'], [data-ref='theme']) {
+  --ref-color: #b5552f;
+}
+:root.dark[data-shell='portal'] :is([data-ref='url'], [data-ref='image'], [data-ref='session'], [data-ref='theme']) {
+  --ref-color: #d97757;
+}
 `
 
 function apply() {
@@ -284,8 +342,86 @@ function UsageMeter() {
   ] })
 }
 
+// ── Working indicator: "✻ Pondering… (12s · ↓ 1.2k tokens)" above the composer while a turn runs ──
+// Same sparkle cycle Claude Code uses (ping-pongs).
+const GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
+
+const VERBS = [
+  'Pondering', 'Noodling', 'Cogitating', 'Percolating', 'Ruminating', 'Scheming',
+  'Conjuring', 'Brewing', 'Marinating', 'Simmering', 'Tinkering', 'Wrangling',
+  'Finagling', 'Spelunking', 'Moseying', 'Bamboozling', 'Discombobulating',
+  'Flibbertigibbeting', 'Hornswoggling', 'Lollygagging', 'Shenaniganing',
+  'Puttering', 'Mulling', 'Contemplating', 'Smooshing', 'Vibing', 'Whirring',
+  'Herding cats', 'Reticulating splines', 'Consulting the oracle', 'Untangling',
+  'Combobulating', 'Befuddling', 'Doodling', 'Fermenting', 'Incubating',
+  'Jitterbugging', 'Manifesting', 'Musing', 'Pontificating', 'Schlepping',
+  'Shimmying', 'Sussing', 'Synthesizing', 'Transmuting', 'Wibbling', 'Zigzagging',
+  'Channeling Hermes', 'Fetching winged sandals', 'Delivering messages', 'Beeping'
+]
+
+const pickVerb = prev => {
+  let v = prev
+  while (v === prev) v = VERBS[Math.floor(Math.random() * VERBS.length)]
+  return v
+}
+
+const fmtTime = s => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`)
+
+function Working() {
+  const prefs = useValue($prefs)
+  // Follow THIS composer's session (tiles each get their own banner).
+  const { sessionId } = useComposerSession()
+  const busyMap = useValue(host.state.busyBySession)
+  const focusedBusy = useValue(host.state.busy)
+  const busy = sessionId && sessionId in busyMap ? !!busyMap[sessionId] : focusedBusy
+  const usage = useValue(host.state.focusedUsage)
+  const [tick, setTick] = useState(0)
+  const [verb, setVerb] = useState(() => pickVerb(''))
+  const start = useRef(0)
+  const base = useRef(null)
+  const on = busy && prefs.working
+
+  // Reset clock + token baseline at the start of each turn.
+  useEffect(() => {
+    if (!on) return
+    start.current = Date.now()
+    base.current = host.state.focusedUsage.get()?.output ?? null
+    setVerb(v => pickVerb(v))
+    const anim = setInterval(() => setTick(t => t + 1), 120)
+    const words = setInterval(() => setVerb(v => pickVerb(v)), 4000)
+    return () => {
+      clearInterval(anim)
+      clearInterval(words)
+    }
+  }, [on])
+
+  if (!on) return null
+
+  const secs = Math.floor((Date.now() - start.current) / 1000)
+  const out = usage?.output ?? 0
+  if (base.current == null && usage) base.current = out
+  const delta = Math.max(0, out - (base.current ?? out))
+  const meta = [fmtTime(secs)]
+  if (delta > 0) meta.push(`↓ ${fmtK(delta)} tokens`)
+
+  return jsx(Tip, {
+    label: usage ? `Session: ${fmtK(usage.total ?? 0)} tokens total` : 'Working',
+    children: jsxs('span', {
+      className: 'flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[0.8125rem] font-mono',
+      children: [
+        jsx('span', {
+          style: { color: 'var(--ui-accent)', width: '1ch', display: 'inline-block', textAlign: 'center' },
+          children: GLYPHS[tick % GLYPHS.length]
+        }),
+        jsx('span', { style: { color: 'var(--ui-accent)' }, children: `${verb}…` }),
+        jsx('span', { className: 'text-(--ui-text-tertiary)', children: `(${meta.join(' · ')})` })
+      ]
+    })
+  })
+}
+
 // ── Accent setting (per light/dark, stored per user) ──
-const DEFAULTS = { accentEnabled: false, accentLight: '#2d2d2b', accentDark: '#e7e7e7' }
+const DEFAULTS = { accentEnabled: false, accentLight: '#2d2d2b', accentDark: '#e7e7e7', working: true }
 const HEX = /^#[0-9a-f]{6}$/i
 let store = null
 const $prefs = atom(DEFAULTS)
@@ -330,7 +466,12 @@ function SettingsPage() {
     jsx(ColorField, { label: 'Dark mode', prefKey: 'accentDark' }),
     jsx('button', { type: 'button', onClick: () => { $prefs.set(DEFAULTS); store && store.set('prefs', DEFAULTS) },
       style: { justifySelf: 'start', fontSize: 12, color: 'var(--ccl-muted)', background: 'none', border: 0, cursor: 'pointer', textDecoration: 'underline' },
-      children: 'Reset to defaults' })
+      children: 'Reset to defaults' }),
+    jsxs('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--ccl-divider)', paddingTop: 16 }, children: [
+      jsxs('div', { children: [
+        jsx('div', { style: { fontSize: 14, fontWeight: 500 }, children: 'Working indicator' }),
+        jsx('div', { style: { fontSize: 12, color: 'var(--ccl-muted)' }, children: '✻ Pondering… (12s · ↓ 1.2k tokens) above the composer while a turn runs.' })] }),
+      jsx(Switch, { checked: prefs.working !== false, onCheckedChange: v => setPref('working', v) })] })
   ] })
 }
 
@@ -342,6 +483,7 @@ export default {
     $prefs.set({ ...DEFAULTS, ...store.get('prefs', {}) })
     ctx.onDispose(apply())
     ctx.register({ id: 'usage-meter', area: COMPOSER_AREAS.actions, order: 100, render: () => jsx(UsageMeter, {}) })
+    ctx.register({ id: 'working', area: 'composer.top', order: 5, render: () => jsx(Working, {}) })
     ctx.register({ id: 'accent-sync', area: STATUSBAR_AREAS.right, order: 999, render: () => jsx(AccentSync, {}) })
     ctx.onDispose(() => setAccentOverride(null))
     ctx.registerSettingsPage({ id: 'appearance', title: 'Claude Code Theme', icon: 'paintcan', render: () => jsx(SettingsPage, {}) })
