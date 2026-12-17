@@ -155,8 +155,25 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
 [data-slot='aui_user-message-root'] {
   align-items: flex-end !important;
 }
+/* The bubble's parent is a full-width row that pushes it right; the bubble sizes to its text
+   as a flex item. (width: fit-content inside a shrink-to-fit parent collapsed to one letter,
+   because Hermes's wrap-anywhere makes the text's narrowest width a single character.) */
+[data-slot='aui_user-message-root'] :has(.composer-human-message) {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+[data-slot='aui_user-message-root'] :has(> .composer-human-message) {
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+[data-slot='aui_user-message-root'] .composer-human-message,
+[data-slot='aui_user-message-root'] .composer-human-message * {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
 [data-slot='aui_user-message-root'] .composer-human-message {
-  width: fit-content !important;
+  width: auto !important;
+  flex: 0 1 auto !important;
   max-width: min(85%, 640px) !important;
   margin-left: auto !important;
   background: var(--ccl-bubble) !important;
