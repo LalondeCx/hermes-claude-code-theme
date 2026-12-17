@@ -307,6 +307,15 @@ aside .cm-editor.cm-focused .cm-selectionBackground {
   color: var(--ccl-code) !important;
 }
 
+/* Portal indents lists 1.125rem and the message box clips overflow; with a monospace UI font
+   "1." / "10." no longer fit and lose their left edge. Give numbered lists room for two digits. */
+:root[data-shell='portal'] :is([data-slot='aui_assistant-message-content'], [data-room-transcript]) .aui-md ol {
+  padding-inline-start: 2.25rem !important;
+}
+:root[data-shell='portal'] :is([data-slot='aui_assistant-message-content'], [data-room-transcript]) .aui-md ul {
+  padding-inline-start: 1.375rem !important;
+}
+
 /* Tool calls, Claude Code style: a dot ahead of each tool row.
    Done = green, error = red, running = blinking muted. Hermes's own glyph is hidden. */
 [data-tool-row] [data-slot='tool-glyph'] > * { display: none !important; }
